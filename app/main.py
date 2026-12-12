@@ -2,17 +2,23 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import joblib
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, StringConstraints
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = PROJECT_ROOT / "model" / "phishing_model.joblib"
 
 POSITIVE_LABEL = "suspicious"
 THRESHOLD = 0.5
+MAX_TEXT_LENGTH = 5000
+RATE_LIMIT = "10/minute"
 
 ADVICE = {
     "suspicious": (
@@ -26,6 +32,19 @@ ADVICE = {
     ),
 }
 
+
+def client_ip(request: Request) -> str:
+    """Return the client IP used as the rate limit key.
+
+    The app runs behind a hosting proxy, so the first IP in X-Forwarded-For
+    is the original client. Without that header, use the remote address.
+    """
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    first_ip = forwarded_for.split(",")[0].strip()
+    return first_ip or get_remote_address(request)
+
+
+limiter = Limiter(key_func=client_ip)
 model_state = {}
 
 
@@ -48,14 +67,28 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    """Return a clear JSON body when a client sends too many requests."""
+    return JSONResponse(
+        status_code=429,
+        content={"detail": f"Rate limit exceeded: {exc.detail}. Please try again later."},
+    )
 
 
 class CheckRequest(BaseModel):
-    text: str = Field(
+    text: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT_LENGTH),
+    ] = Field(
         ...,
-        min_length=1,
-        max_length=5000,
-        description="The SMS or email text to check.",
+        description=(
+            "The SMS or email text to check: 1 to 5000 characters after leading "
+            "and trailing whitespace is removed."
+        ),
         examples=[
             "Your parcel could not be delivered. Pay a $1.99 fee via this link: "
             "http://bit.ly/abc123"
@@ -72,11 +105,12 @@ class CheckResponse(BaseModel):
 
 
 @app.post("/check", response_model=CheckResponse)
-def check(request: CheckRequest) -> CheckResponse:
+@limiter.limit(RATE_LIMIT)
+def check(request: Request, payload: CheckRequest) -> CheckResponse:
     """Estimate how likely the given text is phishing."""
     pipeline = model_state["pipeline"]
     probability = float(
-        pipeline.predict_proba([request.text])[0][model_state["positive_index"]]
+        pipeline.predict_proba([payload.text])[0][model_state["positive_index"]]
     )
     label = "suspicious" if probability >= THRESHOLD else "legitimate"
     return CheckResponse(
@@ -88,5 +122,5 @@ def check(request: CheckRequest) -> CheckResponse:
 
 @app.get("/health")
 def health() -> dict:
-    """Simple health check."""
+    """Simple health check. Not rate limited."""
     return {"status": "ok"}
