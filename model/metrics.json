@@ -1,0 +1,29 @@
+{
+  "positive_class": "suspicious",
+  "precision": 0.9841,
+  "recall": 0.93,
+  "f1": 0.9563,
+  "accuracy": 0.9854,
+  "confusion_matrix": {
+    "labels": [
+      "legitimate",
+      "suspicious"
+    ],
+    "rows": "actual",
+    "columns": "predicted",
+    "matrix": [
+      [
+        964,
+        3
+      ],
+      [
+        14,
+        186
+      ]
+    ]
+  },
+  "train_size": 4664,
+  "test_size": 1167,
+  "random_state": 42,
+  "date": "2026-12-12"
+}

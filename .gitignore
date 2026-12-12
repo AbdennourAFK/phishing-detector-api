@@ -88,3 +88,5 @@ Thumbs.db
 .venv/
 data/raw/
 *.joblib
+# The trained model is committed because the hosted API needs it.
+!model/phishing_model.joblib
