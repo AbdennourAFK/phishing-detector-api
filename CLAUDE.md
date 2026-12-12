@@ -15,7 +15,7 @@ Problem context (Belgium): in the first ten months of 2026, more than 9.8 millio
 ## Environment
 
 - Windows, VS Code with the Claude Code extension, GitHub Desktop.
-- Python in a virtual environment: `python -m venv .venv`, activate with `.venv\Scripts\activate`.
+- Python 3.12 in a virtual environment: `py -3.12 -m venv .venv`, activate with `.venv\Scripts\activate`.
 - Use Windows-friendly commands and paths in instructions.
 - No paid AI APIs and no API keys.
 
