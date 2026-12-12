@@ -56,8 +56,7 @@ cover/
 profile_default/
 ipython_config.py
 
-# pyenv
-.python-version
+# pyenv: .python-version is committed so Render uses the same Python version.
 
 # mypy / type checkers / linters
 .mypy_cache/

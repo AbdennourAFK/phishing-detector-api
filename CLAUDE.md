@@ -23,7 +23,10 @@ Problem context (Belgium): in the first ten months of 2026, more than 9.8 millio
 
 - Model: scikit-learn, **TF-IDF + logistic regression** with `class_weight="balanced"`. Saved with `joblib`.
 - API: **FastAPI** (auto docs at `/docs`), input validation with **Pydantic**, rate limiting with **slowapi** (10 requests per minute per IP).
-- Hosting: free tier, Hugging Face Spaces (Docker) or Render.
+- Hosting: **Render** (free web service, native Python, no Docker). Python version from `.python-version` (3.12.10).
+  - Build command: `pip install -r requirements.txt`
+  - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Dependencies: `requirements.txt` holds runtime packages only (exact versions). `requirements-dev.txt` adds pandas (training), pytest and httpx; install it locally with `.venv\Scripts\python -m pip install -r requirements-dev.txt`.
 
 ## Dataset
 
