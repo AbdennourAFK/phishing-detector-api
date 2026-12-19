@@ -29,6 +29,7 @@ Base URL: `https://phishing-detector-api-p1sb.onrender.com`
 |--------|-----------|----------------------------------------------------|--------------|
 | POST   | `/check`  | Estimate how likely a text is phishing             | Yes, 10/min per IP |
 | GET    | `/health` | Health check, returns `{"status": "ok"}`           | No           |
+| GET    | `/`       | Redirects to the interactive docs at `/docs`       | No           |
 
 ### Request
 

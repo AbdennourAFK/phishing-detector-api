@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 import joblib
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, StringConstraints
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
@@ -118,6 +118,12 @@ def check(request: Request, payload: CheckRequest) -> CheckResponse:
         label=label,
         advice=ADVICE[label],
     )
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    """Redirect the base URL to the interactive docs. Not rate limited."""
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
